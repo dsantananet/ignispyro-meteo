@@ -28,14 +28,26 @@ async function refresh(){
   finally{$('refresh').disabled=false;}
 }
 function color(value,field){if(number(value)===null)return '#8995a5';const bounds={temperature:[0,40],humidity:[0,100],wind:[0,60],rain:[0,15]}[field];const fraction=Math.max(0,Math.min(1,(value-bounds[0])/(bounds[1]-bounds[0])));return `hsl(${220-220*fraction},85%,55%)`;}
+function drawMap(announce=false){
+  const time=times[Number($('time').value)], field=$('field').value,id=$('station').value;
+  if(!time){if(announce)$('map-availability-status').textContent='Sem observa\u00e7\u00f5es para filtrar.';return;}
+  const byStation=new Map();for(const r of rows){const lag=clock(time)-clock(r.time);if(lag>=0&&lag<=2*3600000)byStation.set(r.id,r);}const snapshot=[...byStation.values()];
+  const mode=$('map-availability').value, valid=snapshot.filter(r=>number(r[field])!==null);
+  const visible=mode==='valid'?valid:mode==='missing'?snapshot.filter(r=>number(r[field])===null):snapshot;
+  if(map){markers.clearLayers();for(const r of visible){const marker=L.circleMarker([r.lat,r.lon],{radius:r.id===id?10:6,color:r.id===id?'#fff':color(r[field],field),fillColor:color(r[field],field),fillOpacity:.85,weight:2});marker.bindTooltip(`${escape(r.name)} · ${fmt(number(r[field]))} ${fields[field][1]} · ${escape(r.time)}`);marker.on('click',()=>{$('station').value=r.id;render();});marker.addTo(markers);}}
+  const picked=byStation.get(id);
+  const hiddenSelection=picked&&!visible.includes(picked)?' A esta\u00e7\u00e3o selecionada est\u00e1 oculta neste filtro; a ficha continua dispon\u00edvel.':'';
+  const empty=!visible.length?(snapshot.length?' Nenhuma esta\u00e7\u00e3o corresponde ao filtro.':' Sem observa\u00e7\u00f5es nesta janela.'):'';
+  $('legend').textContent=`${fields[field][0]}: azul = valores menores, vermelho = maiores; cinzento = ausente. No mapa: ${visible.length} de ${snapshot.length} esta\u00e7\u00f5es com observa\u00e7\u00e3o nas \u00faltimas 2 horas deste hor\u00e1rio (${valid.length} com valor; ${snapshot.length-valid.length} sem valor).${empty}${hiddenSelection}`;
+  if(announce)$('map-availability-status').textContent=$('legend').textContent;
+}
+
 function render(){
   const time=times[Number($('time').value)], field=$('field').value,id=$('station').value;
   selectSounding(rows.filter(r=>r.id===id).at(-1));
   selectFireMeteogram(rows.filter(r=>r.id===id).at(-1));
   if(!time)return;$('timestamp').textContent=time.replace('T',' ');
-  const byStation=new Map();for(const r of rows){const lag=clock(time)-clock(r.time);if(lag>=0&&lag<=2*3600000)byStation.set(r.id,r);}const snapshot=[...byStation.values()];
-  if(map){markers.clearLayers();for(const r of snapshot){const marker=L.circleMarker([r.lat,r.lon],{radius:r.id===id?10:6,color:r.id===id?'#fff':color(r[field],field),fillColor:color(r[field],field),fillOpacity:.85,weight:2});marker.bindTooltip(`${escape(r.name)} · ${fmt(r[field])} ${fields[field][1]} · ${escape(r.time)}`);marker.on('click',()=>{$('station').value=r.id;render();});marker.addTo(markers);}}
-  $('legend').textContent=`${fields[field][0]}: azul = valores menores, vermelho = maiores; cinzento = ausente. ${snapshot.length} estações com observação nas últimas 2 horas deste horário.`;
+  drawMap();
   const history=rows.filter(r=>r.id===id&&clock(r.time)<=clock(time));const latest=history.at(-1);
   $('station-title').textContent=latest?`${latest.name} · ${id}`:'Sem observações para esta estação no horário selecionado';
   $('summary').innerHTML=latest?Object.entries(fields).map(([key,[label,unit]])=>`<span class="metric">${label}<strong>${fmt(latest[key])} ${unit}</strong></span>`).join('')+`<p>Último registo: ${escape(latest.time)} · ${escape(latest.source)}</p>`:'';
@@ -45,6 +57,7 @@ function render(){
 
 try{if(!window.L)throw new Error('Biblioteca de mapa indisponível');map=L.map('map').setView([39.8,-8],6);map.attributionControl.addAttribution('Natural Earth · domínio público');fetchJSON('basemap.geojson').then(data=>L.geoJSON(data,{interactive:false,style:{color:'#6b8f9a',weight:1,fillColor:'#264653',fillOpacity:.8}}).addTo(map).bringToBack()).catch(()=>{$('legend').textContent='Contornos geográficos indisponíveis; estações continuam visíveis.';});markers=L.layerGroup().addTo(map);}catch(e){$('map').textContent=e.message+'; gráficos e exportações continuam disponíveis.';}
 $('refresh').onclick=refresh;for(const id of ['field','station','time'])$(id).addEventListener('input',render);
+$('map-availability').addEventListener('input',()=>drawMap(true));
 $('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='▶ Animar';return;}$('play').textContent='❚❚ Pausar';timer=setInterval(()=>{if(times.length){$('time').value=(Number($('time').value)+1)%times.length;render();}},800);};
 $('csv').onclick=()=>download('ignispyro-observacoes.csv',csv(rows),'text/csv;charset=utf-8');$('geo').onclick=()=>download('ignispyro-observacoes.geojson',JSON.stringify(geojson(rows)),'application/geo+json');
 $('forecast-csv').onclick=()=>download('ignispyro-ecmwf.csv',exportModels(),'text/csv;charset=utf-8');
