@@ -1,21 +1,21 @@
 {
-  "fetchedAt": "2027-01-01T16:49:34.865374+00:00",
+  "fetchedAt": "2027-01-01T22:29:45.418784+00:00",
   "source": "https://www.wunderground.com/dashboard/pws/IALDEI10",
   "observations": [
     {
       "id": "IALDEI10",
       "name": "DsantananetMETEO · Aldeia do Bispo",
       "source": "Weather Underground",
-      "time": "2027-01-01T16:48:36Z",
+      "time": "2027-01-01T22:29:00Z",
       "lon": -7.167114,
       "lat": 40.122506,
-      "temperature": 10.9,
-      "humidity": 77.0,
-      "wind": 3.2,
+      "temperature": 9.7,
+      "humidity": 94.0,
+      "wind": 6.4,
       "rain": null,
-      "gust": 4.7,
-      "pressure": 1005.76,
-      "dewpoint": 7.1
+      "gust": 7.9,
+      "pressure": 1004.74,
+      "dewpoint": 8.6
     }
   ]
 }
